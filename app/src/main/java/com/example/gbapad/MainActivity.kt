@@ -22,10 +22,11 @@ class MainActivity : Activity() {
     private var dpad = 0
     private lateinit var status: TextView
 
+    // ปุ่ม 16 ปุ่ม + Hat switch (ลูกศร) เรียงตามมาตรฐาน Android
     private val descriptor = byteArrayOf(
         0x05, 0x01, 0x09, 0x05, 0xA1.toByte(), 0x01,
-        0x05, 0x09, 0x19, 0x01, 0x29, 0x08, 0x15, 0x00, 0x25, 0x01,
-        0x75, 0x01, 0x95.toByte(), 0x08, 0x81.toByte(), 0x02,
+        0x05, 0x09, 0x19, 0x01, 0x29, 0x10, 0x15, 0x00, 0x25, 0x01,
+        0x75, 0x01, 0x95.toByte(), 0x10, 0x81.toByte(), 0x02,
         0x05, 0x01, 0x09, 0x39, 0x15, 0x00, 0x25, 0x07,
         0x35, 0x00, 0x46, 0x3B, 0x01, 0x65, 0x14,
         0x75, 0x04, 0x95.toByte(), 0x01, 0x81.toByte(), 0x42,
@@ -68,7 +69,10 @@ class MainActivity : Activity() {
             1 -> 0; 3 -> 1; 2 -> 2; 6 -> 3; 4 -> 4; 12 -> 5; 8 -> 6; 9 -> 7
             else -> 8
         }
-        hid?.sendReport(h, 0, byteArrayOf(buttons.toByte(), hat.toByte()))
+        hid?.sendReport(h, 0, byteArrayOf(
+            (buttons and 0xFF).toByte(),
+            ((buttons shr 8) and 0xFF).toByte(),
+            hat.toByte()))
     }
 
     private fun btn(label: String, size: Int = 64, onChange: (Boolean) -> Unit): Button =
@@ -84,7 +88,8 @@ class MainActivity : Activity() {
             }
         }
 
-    private fun face(label: String, bit: Int) = btn(label) { on ->
+    // bit = ลำดับปุ่มมาตรฐาน Android: A=0 B=1 X=3 Y=4 L1=6 R1=7 Select=10 Start=11
+    private fun face(label: String, bit: Int, size: Int = 64) = btn(label, size) { on ->
         buttons = if (on) buttons or (1 shl bit) else buttons and (1 shl bit).inv()
     }
     private fun dir(label: String, bit: Int) = btn(label) { on ->
@@ -108,15 +113,14 @@ class MainActivity : Activity() {
         }
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(row(face("X", 2)))
-            addView(row(face("Y", 3), spacer(), face("A", 0)))
+            addView(row(face("X", 3)))
+            addView(row(face("Y", 4), spacer(), face("A", 0)))
             addView(row(face("B", 1)))
         }
         val mid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            addView(row(face("L", 4), face("R", 5)))
-            addView(row(btn("Select", 56) { on -> buttons = if (on) buttons or 64 else buttons and 64.inv() },
-                        btn("Start", 56) { on -> buttons = if (on) buttons or 128 else buttons and 128.inv() }))
+            addView(row(face("L", 6), face("R", 7)))
+            addView(row(face("Select", 10, 56), face("Start", 11, 56)))
             addView(status); addView(connect)
         }
         setContentView(LinearLayout(this).apply {
